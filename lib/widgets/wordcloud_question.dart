@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import '../services/firestore_service.dart';
+import 'animated_card.dart';
+import 'vibrant_elements.dart';
 
-class WordcloudQuestion extends StatefulWidget {
+class WordCloudQuestion extends StatefulWidget {
   final String sessionId;
   final dynamic slide;
   final String userName;
   final String userId;
 
-  const WordcloudQuestion({
+  const WordCloudQuestion({
     super.key,
     required this.sessionId,
     required this.slide,
@@ -17,19 +19,14 @@ class WordcloudQuestion extends StatefulWidget {
   });
 
   @override
-  State<WordcloudQuestion> createState() => _WordcloudQuestionState();
+  State<WordCloudQuestion> createState() => _WordCloudQuestionState();
 }
 
-class _WordcloudQuestionState extends State<WordcloudQuestion> {
+class _WordCloudQuestionState extends State<WordCloudQuestion> {
   final _answerController = TextEditingController();
   bool _hasSubmitted = false;
-  String? _submittedWord;
-
-  @override
-  void dispose() {
-    _answerController.dispose();
-    super.dispose();
-  }
+  String? _submittedAnswer;
+  int? _scoreAwarded;
 
   @override
   void initState() {
@@ -37,41 +34,53 @@ class _WordcloudQuestionState extends State<WordcloudQuestion> {
     _checkIfResponded();
   }
 
+  @override
+  void dispose() {
+    _answerController.dispose();
+    super.dispose();
+  }
+
   Future<void> _checkIfResponded() async {
-    final firestoreService = context.read<FirestoreService>();
+    final firestoreService = Get.find<FirestoreService>();
     final hasResponded = await firestoreService.hasResponded(
       widget.sessionId,
       widget.slide['id'],
       widget.userId,
     );
+
     if (mounted) {
       setState(() => _hasSubmitted = hasResponded);
     }
   }
 
   Future<void> _submitAnswer() async {
-    if (_answerController.text.trim().isEmpty || _hasSubmitted) return;
+    final answer = _answerController.text.trim();
+    if (answer.isEmpty || _hasSubmitted) {
+      return;
+    }
 
     try {
-      final firestoreService = context.read<FirestoreService>();
-      await firestoreService.submitResponse(
+      final firestoreService = Get.find<FirestoreService>();
+      final scoreAwarded = await firestoreService.submitResponse(
         sessionId: widget.sessionId,
         slideId: widget.slide['id'],
         userId: widget.userId,
         userName: widget.userName,
-        answer: _answerController.text.trim(),
+        answer: answer,
+        slideType: widget.slide['type'] ?? 'wordcloud',
       );
 
       if (mounted) {
         setState(() {
-          _submittedWord = _answerController.text.trim();
+          _submittedAnswer = answer;
           _hasSubmitted = true;
+          _scoreAwarded = scoreAwarded;
         });
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error submitting word: $e')),
+          SnackBar(content: Text('Error submitting answer: $e')),
         );
       }
     }
@@ -79,6 +88,8 @@ class _WordcloudQuestionState extends State<WordcloudQuestion> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -86,64 +97,89 @@ class _WordcloudQuestionState extends State<WordcloudQuestion> {
           widget.slide['question'],
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 12),
+        Text(
+          'Share one short word or phrase.',
+          style: TextStyle(
+            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 28),
         if (!_hasSubmitted)
           Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: _answerController,
+                maxLength: 28,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submitAnswer(),
                 decoration: InputDecoration(
                   labelText: 'Your word',
-                  hintText: 'Enter one word',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: const Icon(Icons.edit),
+                  hintText: 'Example: Innovation',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(
+                      color: Color(0xFFFF8A00),
+                      width: 2,
+                    ),
+                  ),
+                  suffixIcon: const Icon(Icons.cloud_outlined),
                 ),
-                maxLines: 1,
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _submitAnswer,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('Submit Word'),
-                ),
+              GradientButton(
+                onPressed: _submitAnswer,
+                text: 'ADD TO CLOUD',
               ),
             ],
           )
         else
-          Card(
-            color: Colors.green.shade50,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle,
-                        color: Colors.green.shade400,
+          AnimatedCard(
+            backgroundColor: Colors.orange.shade50,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.cloud_done_outlined,
+                        color: Colors.orange.shade700),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Added to the cloud',
+                      style: TextStyle(
+                        color: Colors.orange.shade800,
+                        fontWeight: FontWeight.bold,
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Word submitted',
-                        style: TextStyle(
-                          color: Colors.green.shade700,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Chip(
+                      label: Text(_submittedAnswer ?? ''),
+                      backgroundColor: Colors.orange.shade100,
+                    ),
+                  ],
+                ),
+                if (_scoreAwarded != null) ...[
                   const SizedBox(height: 12),
-                  Chip(
-                    label: Text(_submittedWord ?? ''),
-                    backgroundColor: Colors.blue.shade100,
+                  Text(
+                    '+$_scoreAwarded points for speed',
+                    style: TextStyle(
+                      color: Colors.orange.shade900,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
       ],

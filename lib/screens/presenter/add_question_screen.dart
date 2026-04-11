@@ -1,42 +1,108 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 import '../../services/firestore_service.dart';
+import '../../widgets/vibrant_elements.dart';
 
-class AddQuestionScreen extends StatefulWidget {
+class AddQuestionScreen extends StatelessWidget {
   final String sessionId;
+  final int? slideIndex;
+  final dynamic slide;
 
-  const AddQuestionScreen({super.key, required this.sessionId});
+  const AddQuestionScreen({
+    super.key,
+    required this.sessionId,
+    this.slideIndex,
+    this.slide,
+  });
 
   @override
-  State<AddQuestionScreen> createState() => _AddQuestionScreenState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          slideIndex != null ? 'Edit Question' : 'Add Question',
+          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+        ),
+        backgroundColor: const Color(0xFF003D7A),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios),
+          onPressed: () => Get.back(),
+        ),
+      ),
+      body: AddQuestionForm(
+        sessionId: sessionId,
+        slideIndex: slideIndex,
+        slide: slide,
+        onSave: () => Get.back(),
+      ),
+    );
+  }
 }
 
-class _AddQuestionScreenState extends State<AddQuestionScreen> {
+class AddQuestionForm extends StatefulWidget {
+  final String sessionId;
+  final int? slideIndex;
+  final dynamic slide;
+  final VoidCallback onSave;
+
+  const AddQuestionForm({
+    super.key,
+    required this.sessionId,
+    this.slideIndex,
+    this.slide,
+    required this.onSave,
+  });
+
+  @override
+  State<AddQuestionForm> createState() => _AddQuestionFormState();
+}
+
+class _AddQuestionFormState extends State<AddQuestionForm> {
   final _questionController = TextEditingController();
   final _optionControllers = <TextEditingController>[];
   final _uuid = const Uuid();
 
-  String _selectedType = 'poll'; // poll, quiz, wordcloud, open
+  String _selectedType = 'poll';
   String? _correctAnswer;
   bool _isLoading = false;
 
   @override
+  void initState() {
+    super.initState();
+
+    if (widget.slide == null) {
+      _addOptionField();
+      _addOptionField();
+      return;
+    }
+
+    _questionController.text = widget.slide.question ?? '';
+    _selectedType = widget.slide.type ?? 'poll';
+    _correctAnswer = widget.slide.correctAnswer;
+
+    if (widget.slide.options != null) {
+      for (final option in widget.slide.options) {
+        _optionControllers.add(TextEditingController(text: option));
+      }
+    } else if (_usesOptions(_selectedType)) {
+      _addOptionField();
+      _addOptionField();
+    }
+  }
+
+  @override
   void dispose() {
     _questionController.dispose();
-    for (var controller in _optionControllers) {
+    for (final controller in _optionControllers) {
       controller.dispose();
     }
     super.dispose();
   }
 
-  @override
-  void initState() {
-    super.initState();
-    // Initialize with 2 option fields for polls
-    _addOptionField();
-    _addOptionField();
-  }
+  bool _usesOptions(String type) => type == 'poll' || type == 'quiz';
 
   void _addOptionField() {
     setState(() {
@@ -48,33 +114,45 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
     setState(() {
       _optionControllers[index].dispose();
       _optionControllers.removeAt(index);
+      final currentAnswers = _availableQuizAnswers;
+      if (!currentAnswers.contains(_correctAnswer)) {
+        _correctAnswer = null;
+      }
     });
   }
 
+  List<String> get _availableQuizAnswers => _optionControllers
+      .map((controller) => controller.text.trim())
+      .where((option) => option.isNotEmpty)
+      .toList();
+
   Future<void> _saveSlide() async {
-    if (_questionController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a question')),
+    final question = _questionController.text.trim();
+    if (question.isEmpty) {
+      Get.snackbar(
+        'Validation',
+        'Please enter a question',
+        snackPosition: SnackPosition.BOTTOM,
       );
       return;
     }
 
-    if (_selectedType != 'wordcloud' && _selectedType != 'open') {
-      final options = _optionControllers
-          .map((c) => c.text.trim())
-          .where((o) => o.isNotEmpty)
-          .toList();
-
+    if (_usesOptions(_selectedType)) {
+      final options = _availableQuizAnswers;
       if (options.length < 2) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please add at least 2 options')),
+        Get.snackbar(
+          'Validation',
+          'Please add at least 2 options',
+          snackPosition: SnackPosition.BOTTOM,
         );
         return;
       }
 
       if (_selectedType == 'quiz' && _correctAnswer == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select the correct answer')),
+        Get.snackbar(
+          'Validation',
+          'Please choose the correct answer',
+          snackPosition: SnackPosition.BOTTOM,
         );
         return;
       }
@@ -83,30 +161,33 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final firestoreService = context.read<FirestoreService>();
-      
+      final firestoreService = Get.find<FirestoreService>();
       final slide = {
-        'id': _uuid.v4(),
+        'id': widget.slide?.id ?? _uuid.v4(),
         'type': _selectedType,
-        'question': _questionController.text.trim(),
-        'options': _selectedType != 'wordcloud' && _selectedType != 'open'
-            ? _optionControllers
-                .map((c) => c.text.trim())
-                .where((o) => o.isNotEmpty)
-                .toList()
-            : null,
+        'question': question,
+        'options': _usesOptions(_selectedType) ? _availableQuizAnswers : null,
         'correctAnswer': _selectedType == 'quiz' ? _correctAnswer : null,
       };
 
-      await firestoreService.addSlide(widget.sessionId, slide);
-
-      if (mounted) {
-        Navigator.pop(context);
+      if (widget.slideIndex != null) {
+        await firestoreService.updateSlide(
+          widget.sessionId,
+          widget.slideIndex!,
+          slide,
+        );
+      } else {
+        await firestoreService.addSlide(widget.sessionId, slide);
       }
+
+      widget.onSave();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving slide: $e')),
+        Get.snackbar(
+          'Error',
+          'Error saving slide: $e',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red.withOpacity(0.1),
         );
       }
     } finally {
@@ -118,149 +199,346 @@ class _AddQuestionScreenState extends State<AddQuestionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Add Question')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Question Type Selector
-            Text(
-              'Question Type',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+    final isEditing = widget.slideIndex != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isWide = MediaQuery.of(context).size.width >= 1080;
+
+    return VibrantBackground(
+      seed: 10,
+      child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1600),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: isWide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                        flex: 4,
+                        child: _buildBuilderIntro(isDark, isEditing)),
+                    const SizedBox(width: 32),
+                    Expanded(
+                        flex: 7,
+                        child: _buildEditorCard(isDark, isEditing)),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildBuilderIntro(isDark, isEditing),
+                    const SizedBox(height: 24),
+                    _buildEditorCard(isDark, isEditing),
+                  ],
+                ),
+        ),
+      ),
+    ),
+  );
+}
+
+  Widget _buildBuilderIntro(bool isDark, bool isEditing) {
+    return Container(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey.shade900 : Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0077D4).withOpacity(0.12),
+              borderRadius: BorderRadius.circular(20),
             ),
-            const SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: const <ButtonSegment<String>>[
-                ButtonSegment<String>(
-                  value: 'poll',
-                  label: Text('Poll'),
-                ),
-                ButtonSegment<String>(
-                  value: 'quiz',
-                  label: Text('Quiz'),
-                ),
-                ButtonSegment<String>(
-                  value: 'wordcloud',
-                  label: Text('Word Cloud'),
-                ),
-                ButtonSegment<String>(
-                  value: 'open',
-                  label: Text('Open Text'),
-                ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              size: 32,
+              color: Color(0xFF0077D4),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            isEditing ? 'Refine this slide' : 'Add something new',
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              height: 1.1,
+              color: isDark ? Colors.white : const Color(0xFF091E42),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Keep your audience engaged with live interactions.',
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.5,
+              color: isDark ? Colors.grey.shade400 : const Color(0xFF44546F),
+            ),
+          ),
+          const SizedBox(height: 32),
+          _buildTypeOverview(isDark),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypeOverview(bool isDark) {
+    return Column(
+      children: [
+        _buildMiniTypeInfo('Poll', 'Best for quick opinions', const Color(0xFF0072FF), Icons.poll_rounded, isDark),
+        _buildMiniTypeInfo('Quiz', 'Gamify with a leaderboard', const Color(0xFF10B981), Icons.quiz_rounded, isDark),
+        _buildMiniTypeInfo('Open', 'Collect detailed thoughts', const Color(0xFF8B5CF6), Icons.forum_rounded, isDark),
+        _buildMiniTypeInfo('Cloud', 'Visualize common words', const Color(0xFFF59E0B), Icons.cloud_rounded, isDark),
+      ],
+    );
+  }
+
+  Widget _buildMiniTypeInfo(String title, String subtitle, Color color, IconData icon, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF091E42))),
+                Text(subtitle, style: TextStyle(fontSize: 12, color: isDark ? Colors.grey : Colors.grey.shade600)),
               ],
-              selected: <String>{_selectedType},
-              onSelectionChanged: (Set<String> newSelection) {
-                setState(() {
-                  _selectedType = newSelection.first;
-                  _correctAnswer = null;
-                  if (_optionControllers.isEmpty &&
-                      _selectedType != 'wordcloud' &&
-                      _selectedType != 'open') {
-                    _addOptionField();
-                    _addOptionField();
-                  }
-                });
-              },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditorCard(bool isDark, bool isEditing) {
+    final availableAnswers = _availableQuizAnswers;
+
+    return Container(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey.shade900 : Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Response Type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 16),
+          _buildTypeSelector(isDark),
+          const SizedBox(height: 32),
+          _buildInputField('Question', 'Type your message or question here...', _questionController, isDark, maxLines: 3),
+          if (_usesOptions(_selectedType)) ...[
             const SizedBox(height: 32),
-
-            // Question Text
-            Text(
-              'Question',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _questionController,
-              decoration: const InputDecoration(
-                labelText: 'Enter your question',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 3,
-            ),
+            _buildOptionsSection(isDark),
+          ],
+          if (_selectedType == 'quiz' && availableAnswers.isNotEmpty) ...[
             const SizedBox(height: 32),
-
-            // Options (for poll and quiz)
-            if (_selectedType == 'poll' || _selectedType == 'quiz')
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Options',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ..._optionControllers.asMap().entries.map((entry) {
-                    int index = entry.key;
-                    TextEditingController controller = entry.value;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: controller,
-                              decoration: InputDecoration(
-                                labelText: 'Option ${index + 1}',
-                                border: const OutlineInputBorder(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (_selectedType == 'quiz')
-                            Radio<String>(
-                              value: controller.text,
-                              groupValue: _correctAnswer,
-                              onChanged: (value) {
-                                setState(() => _correctAnswer = value);
-                              },
-                            ),
-                          const SizedBox(width: 8),
-                          if (_optionControllers.length > 2)
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _removeOptionField(index),
-                            )
-                          else
-                            SizedBox(width: _optionControllers.length > 2 ? 40 : 0),
-                        ],
-                      ),
-                    );
-                  }),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: _addOptionField,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add Option'),
-                  ),
-                  const SizedBox(height: 32),
-                ],
-              ),
-
-            // Save Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _saveSlide,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+            _buildAnswerKeySection(availableAnswers, isDark),
+          ],
+          const SizedBox(height: 48),
+          _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : GradientButton(
+                  onPressed: _saveSlide,
+                  text: isEditing ? 'UPDATE SLIDE' : 'ADD TO PRESENTATION',
                 ),
-                child: _isLoading
-                    ? const CircularProgressIndicator()
-                    : const Text('Save Question'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypeSelector(bool isDark) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        _buildTypeButton('Poll', 'poll', const Color(0xFF0072FF), Icons.poll_rounded, isDark),
+        _buildTypeButton('Quiz', 'quiz', const Color(0xFF10B981), Icons.quiz_rounded, isDark),
+        _buildTypeButton('Open', 'open', const Color(0xFF8B5CF6), Icons.forum_rounded, isDark),
+        _buildTypeButton('Cloud', 'wordcloud', const Color(0xFFF59E0B), Icons.cloud_rounded, isDark),
+      ],
+    );
+  }
+
+  Widget _buildTypeButton(String label, String type, Color color, IconData icon, bool isDark) {
+    final isSelected = _selectedType == type;
+
+    return GestureDetector(
+      onTap: () => setState(() {
+        _selectedType = type;
+        if (_usesOptions(type) && _optionControllers.length < 2) {
+          _addOptionField();
+          _addOptionField();
+        }
+      }),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? color : (isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF4F5F7)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? color : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: isSelected ? Colors.white : color),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : (isDark ? Colors.white : const Color(0xFF091E42)),
+                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildInputField(String label, String hint, TextEditingController controller, bool isDark, {int maxLines = 1}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: controller,
+          maxLines: maxLines,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: isDark ? Colors.white : const Color(0xFF1F2937)),
+          decoration: InputDecoration(
+            hintText: hint,
+            filled: true,
+            fillColor: isDark ? Colors.black.withOpacity(0.2) : const Color(0xFFF4F5F7),
+            contentPadding: const EdgeInsets.all(20),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOptionsSection(bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('Multiple Choice Options', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            TextButton.icon(
+              onPressed: _addOptionField,
+              icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+              label: const Text('Add another', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ..._optionControllers.asMap().entries.map((entry) {
+          final index = entry.key;
+          final controller = entry.value;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      prefixIcon: Container(
+                        width: 40,
+                        alignment: Alignment.center,
+                        child: Text(String.fromCharCode(65 + index), style: TextStyle(fontWeight: FontWeight.w900, color: isDark ? Colors.grey : Colors.grey.shade600)),
+                      ),
+                      hintText: 'Option ${index + 1}',
+                      filled: true,
+                      fillColor: isDark ? Colors.black.withOpacity(0.2) : const Color(0xFFF4F5F7),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    ),
+                  ),
+                ),
+                if (_optionControllers.length > 2) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () => _removeOptionField(index),
+                    icon: const Icon(Icons.remove_circle_outline_rounded, color: Colors.grey),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildAnswerKeySection(List<String> availableAnswers, bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Mark the Correct Answer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: availableAnswers.map((answer) {
+            final isSelected = _correctAnswer == answer;
+            return FilterChip(
+              selected: isSelected,
+              label: Text(answer),
+              onSelected: (_) => setState(() => _correctAnswer = answer),
+              backgroundColor: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF4F5F7),
+              selectedColor: const Color(0xFF10B981).withOpacity(0.15),
+              selectedShadowColor: Colors.transparent,
+              checkmarkColor: const Color(0xFF10B981),
+              side: BorderSide(color: isSelected ? const Color(0xFF10B981) : Colors.transparent, width: 2),
+              labelStyle: TextStyle(
+                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                color: isSelected ? const Color(0xFF065F46) : (isDark ? Colors.white : const Color(0xFF44546F)),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 }

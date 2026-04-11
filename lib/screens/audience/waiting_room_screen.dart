@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import '../../services/firestore_service.dart';
 import '../../models/session.dart';
+import '../../widgets/vibrant_elements.dart';
 
 class WaitingRoomScreen extends StatelessWidget {
   final String sessionId;
@@ -15,21 +16,27 @@ class WaitingRoomScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final firestoreService = context.read<FirestoreService>();
+    final firestoreService = Get.find<FirestoreService>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return StreamBuilder<Session?>(
       stream: firestoreService.streamSession(sessionId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: VibrantBackground(
+              seed: 7,
+              child: Center(child: CircularProgressIndicator()),
+            ),
           );
         }
 
         if (!snapshot.hasData || snapshot.data == null) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Waiting Room')),
-            body: const Center(child: Text('Session not found')),
+          return const Scaffold(
+            body: VibrantBackground(
+              seed: 7,
+              child: Center(child: Text('Session not found')),
+            ),
           );
         }
 
@@ -38,8 +45,7 @@ class WaitingRoomScreen extends StatelessWidget {
         // If session is active, navigate to slide viewer
         if (session.status == 'active') {
           Future.microtask(() {
-            Navigator.pushReplacementNamed(
-              context,
+            Get.offNamed(
               '/slide-viewer',
               arguments: {
                 'sessionId': sessionId,
@@ -50,38 +56,117 @@ class WaitingRoomScreen extends StatelessWidget {
         }
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Waiting Room')),
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.hourglass_empty,
-                  size: 80,
-                  color: Colors.blue.shade300,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Hello, $userName!',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  session.title,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey.shade600,
+          appBar: AppBar(
+            title: const Text('Waiting Room',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold, color: Colors.white)),
+            backgroundColor: const Color(0xFF003D7A),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+          ),
+          body: VibrantBackground(
+            seed: 7,
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.9),
+                            borderRadius: BorderRadius.circular(25),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                offset: const Offset(0, 10),
+                                blurRadius: 20,
+                              ),
+                            ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(32.0),
+                            child: Column(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0072FF)
+                                        .withOpacity(0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.hourglass_empty_outlined,
+                                    size: 60,
+                                    color: Color(0xFF0072FF),
+                                  ),
+                                ),
+                                const SizedBox(height: 32),
+                                Text(
+                                  'Hi, $userName!',
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                    color: isDark ? Colors.blue.shade200 : const Color(0xFF003D7A),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  session.title,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 48),
+                                const CircularProgressIndicator(
+                                  strokeWidth: 5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      Color(0xFF0072FF)),
+                                ),
+                                const SizedBox(height: 32),
+                                const Text(
+                                  'Hang tight!',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0072FF),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Waiting for the presenter to start the presentation...',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey.shade500,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        TextButton(
+                          onPressed: () => Get.back(),
+                          child: const Text(
+                            "Leave Room",
+                            style: TextStyle(
+                                color: Colors.grey,
+                                fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 32),
-                const CircularProgressIndicator(),
-                const SizedBox(height: 24),
-                Text(
-                  'Waiting for presenter to start...',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

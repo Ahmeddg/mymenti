@@ -56,6 +56,7 @@ class _AnimatedButtonState extends State<AnimatedButton>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ScaleTransition(
       scale: _scaleAnimation,
       child: AnimatedContainer(
@@ -63,7 +64,7 @@ class _AnimatedButtonState extends State<AnimatedButton>
         decoration: BoxDecoration(
           color: widget.isSelected
               ? widget.selectedColor ?? Colors.blue.shade600
-              : widget.backgroundColor ?? Colors.blue.shade100,
+              : widget.backgroundColor ?? (isDark ? Colors.grey.shade800 : Colors.blue.shade100),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: widget.isSelected
@@ -91,7 +92,7 @@ class _AnimatedButtonState extends State<AnimatedButton>
               child: Text(
                 widget.label,
                 style: TextStyle(
-                  color: widget.isSelected ? Colors.white : Colors.black87,
+                  color: widget.isSelected ? Colors.white : (isDark ? Colors.grey.shade300 : Colors.black87),
                   fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.normal,
                   fontSize: 14,
                 ),

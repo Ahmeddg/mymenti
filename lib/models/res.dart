@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class Response {
+class Res {
   final String id;
   final String slideId;
   final String userId;
@@ -8,8 +8,9 @@ class Response {
   final dynamic answer;
   final DateTime timestamp;
   final bool? isCorrect;
+  final int scoreAwarded;
 
-  Response({
+  Res({
     required this.id,
     required this.slideId,
     required this.userId,
@@ -17,6 +18,7 @@ class Response {
     required this.answer,
     required this.timestamp,
     this.isCorrect,
+    this.scoreAwarded = 0,
   });
 
   Map<String, dynamic> toMap() {
@@ -27,11 +29,12 @@ class Response {
       'answer': answer,
       'timestamp': timestamp,
       'isCorrect': isCorrect,
+      'scoreAwarded': scoreAwarded,
     };
   }
 
-  factory Response.fromMap(String id, Map<String, dynamic> map) {
-    return Response(
+  factory Res.fromMap(String id, Map<String, dynamic> map) {
+    return Res(
       id: id,
       slideId: map['slideId'] ?? '',
       userId: map['userId'] ?? '',
@@ -41,10 +44,11 @@ class Response {
           ? (map['timestamp'] as Timestamp).toDate()
           : DateTime.now(),
       isCorrect: map['isCorrect'],
+      scoreAwarded: map['scoreAwarded'] ?? 0,
     );
   }
 
-  Response copyWith({
+  Res copyWith({
     String? id,
     String? slideId,
     String? userId,
@@ -52,8 +56,9 @@ class Response {
     dynamic answer,
     DateTime? timestamp,
     bool? isCorrect,
+    int? scoreAwarded,
   }) {
-    return Response(
+    return Res(
       id: id ?? this.id,
       slideId: slideId ?? this.slideId,
       userId: userId ?? this.userId,
@@ -61,6 +66,7 @@ class Response {
       answer: answer ?? this.answer,
       timestamp: timestamp ?? this.timestamp,
       isCorrect: isCorrect ?? this.isCorrect,
+      scoreAwarded: scoreAwarded ?? this.scoreAwarded,
     );
   }
 }

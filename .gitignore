@@ -41,3 +41,31 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# Sensitive configuration files - NEVER commit API keys, tokens, or credentials
+lib/firebase_options.dart
+.env
+.env.local
+.env.*.local
+local.properties
+google-services.json
+GoogleService-Info.plist
+secrets.dart
+config.dart
+*.key
+*.p12
+*.jks
+*.keystore
+
+# IDE secrets
+.idea/vcs.xml
+.idea/workspace.xml
+.vscode/settings.json
+
+# OS generated files
+Thumbs.db
+.DS_Store
+
+# Temporary files
+*.tmp
+*.temp
+*.bak

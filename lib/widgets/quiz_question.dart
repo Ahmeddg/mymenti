@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import '../services/firestore_service.dart';
 import 'animated_button.dart';
 import 'animated_card.dart';
@@ -26,6 +26,7 @@ class _QuizQuestionState extends State<QuizQuestion> {
   String? _selectedOption;
   bool _hasSubmitted = false;
   bool? _isCorrect;
+  int? _scoreAwarded;
 
   @override
   void initState() {
@@ -34,7 +35,7 @@ class _QuizQuestionState extends State<QuizQuestion> {
   }
 
   Future<void> _checkIfResponded() async {
-    final firestoreService = context.read<FirestoreService>();
+      final firestoreService = Get.find<FirestoreService>();
     final hasResponded = await firestoreService.hasResponded(
       widget.sessionId,
       widget.slide['id'],
@@ -52,13 +53,14 @@ class _QuizQuestionState extends State<QuizQuestion> {
     final isCorrect = answer == correctAnswer;
 
     try {
-      final firestoreService = context.read<FirestoreService>();
-      await firestoreService.submitResponse(
+      final firestoreService = Get.find<FirestoreService>();
+      final scoreAwarded = await firestoreService.submitResponse(
         sessionId: widget.sessionId,
         slideId: widget.slide['id'],
         userId: widget.userId,
         userName: widget.userName,
         answer: answer,
+        slideType: widget.slide['type'] ?? 'quiz',
         isCorrect: isCorrect,
       );
 
@@ -67,6 +69,7 @@ class _QuizQuestionState extends State<QuizQuestion> {
           _selectedOption = answer;
           _isCorrect = isCorrect;
           _hasSubmitted = true;
+          _scoreAwarded = scoreAwarded;
         });
       }
     } catch (e) {
@@ -144,6 +147,18 @@ class _QuizQuestionState extends State<QuizQuestion> {
                 Text(
                   'Correct answer: ${widget.slide['correctAnswer']}',
                   style: TextStyle(color: Colors.grey.shade700),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _isCorrect == true
+                      ? '+$_scoreAwarded points for a fast correct answer'
+                      : '0 points for this question',
+                  style: TextStyle(
+                    color: _isCorrect == true
+                        ? Colors.green.shade800
+                        : Colors.red.shade700,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),

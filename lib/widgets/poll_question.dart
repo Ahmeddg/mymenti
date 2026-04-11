@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import '../services/firestore_service.dart';
 import 'animated_button.dart';
 import 'animated_card.dart';
@@ -25,6 +25,7 @@ class PollQuestion extends StatefulWidget {
 class _PollQuestionState extends State<PollQuestion> {
   String? _selectedOption;
   bool _hasSubmitted = false;
+  int? _scoreAwarded;
 
   @override
   void initState() {
@@ -33,7 +34,7 @@ class _PollQuestionState extends State<PollQuestion> {
   }
 
   Future<void> _checkIfResponded() async {
-    final firestoreService = context.read<FirestoreService>();
+      final firestoreService = Get.find<FirestoreService>();
     final hasResponded = await firestoreService.hasResponded(
       widget.sessionId,
       widget.slide['id'],
@@ -48,19 +49,21 @@ class _PollQuestionState extends State<PollQuestion> {
     if (_hasSubmitted) return;
 
     try {
-      final firestoreService = context.read<FirestoreService>();
-      await firestoreService.submitResponse(
+      final firestoreService = Get.find<FirestoreService>();
+      final scoreAwarded = await firestoreService.submitResponse(
         sessionId: widget.sessionId,
         slideId: widget.slide['id'],
         userId: widget.userId,
         userName: widget.userName,
         answer: answer,
+        slideType: widget.slide['type'] ?? 'poll',
       );
 
       if (mounted) {
         setState(() {
           _selectedOption = answer;
           _hasSubmitted = true;
+          _scoreAwarded = scoreAwarded;
         });
       }
     } catch (e) {
@@ -127,6 +130,16 @@ class _PollQuestionState extends State<PollQuestion> {
                   'Your answer: $_selectedOption',
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
+                if (_scoreAwarded != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '+$_scoreAwarded points for speed',
+                    style: TextStyle(
+                      color: Colors.green.shade800,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

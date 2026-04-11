@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import '../services/firestore_service.dart';
 
 class OpenQuestion extends StatefulWidget {
@@ -24,6 +24,7 @@ class _OpenQuestionState extends State<OpenQuestion> {
   final _answerController = TextEditingController();
   bool _hasSubmitted = false;
   String? _submittedAnswer;
+  int? _scoreAwarded;
 
   @override
   void dispose() {
@@ -38,7 +39,7 @@ class _OpenQuestionState extends State<OpenQuestion> {
   }
 
   Future<void> _checkIfResponded() async {
-    final firestoreService = context.read<FirestoreService>();
+      final firestoreService = Get.find<FirestoreService>();
     final hasResponded = await firestoreService.hasResponded(
       widget.sessionId,
       widget.slide['id'],
@@ -53,19 +54,21 @@ class _OpenQuestionState extends State<OpenQuestion> {
     if (_answerController.text.trim().isEmpty || _hasSubmitted) return;
 
     try {
-      final firestoreService = context.read<FirestoreService>();
-      await firestoreService.submitResponse(
+      final firestoreService = Get.find<FirestoreService>();
+      final scoreAwarded = await firestoreService.submitResponse(
         sessionId: widget.sessionId,
         slideId: widget.slide['id'],
         userId: widget.userId,
         userName: widget.userName,
         answer: _answerController.text.trim(),
+        slideType: widget.slide['type'] ?? 'open',
       );
 
       if (mounted) {
         setState(() {
           _submittedAnswer = _answerController.text.trim();
           _hasSubmitted = true;
+          _scoreAwarded = scoreAwarded;
         });
       }
     } catch (e) {
@@ -143,6 +146,16 @@ class _OpenQuestionState extends State<OpenQuestion> {
                     _submittedAnswer ?? '',
                     style: TextStyle(color: Colors.grey.shade700),
                   ),
+                  if (_scoreAwarded != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '+$_scoreAwarded points for answering quickly',
+                      style: TextStyle(
+                        color: Colors.green.shade800,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

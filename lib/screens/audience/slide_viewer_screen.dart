@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
 import '../../services/firestore_service.dart';
 import '../../models/session.dart';
 import '../../widgets/poll_question.dart';
-import '../../widgets/wordcloud_question.dart';
 import '../../widgets/quiz_question.dart';
 import '../../widgets/open_question.dart';
+import '../../widgets/wordcloud_question.dart';
+import '../../widgets/vibrant_elements.dart';
+import '../shared/leaderboard_screen.dart';
 
 class SlideViewerScreen extends StatefulWidget {
   final String sessionId;
@@ -22,121 +24,279 @@ class SlideViewerScreen extends StatefulWidget {
 }
 
 class _SlideViewerScreenState extends State<SlideViewerScreen> {
-  bool _hasResponded = false;
-
   @override
   Widget build(BuildContext context) {
-    final firestoreService = context.read<FirestoreService>();
+    final firestoreService = Get.find<FirestoreService>();
 
-    return WillPopScope(
-      onWillPop: () async {
-        // Ask for confirmation before going back
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Leave Session?'),
-            content: const Text('Are you sure you want to leave?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Leave'),
-              ),
-            ],
-          ),
-        );
-        return confirmed ?? false;
+    return PopScope(
+      canPop: false, // block default back action
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        _showLeaveDialog();
       },
       child: StreamBuilder<Session?>(
         stream: firestoreService.streamSession(widget.sessionId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
+              body: VibrantBackground(
+                seed: 8,
+                child: Center(child: CircularProgressIndicator()),
+              ),
             );
           }
 
           if (!snapshot.hasData || snapshot.data == null) {
-            return Scaffold(
-              appBar: AppBar(title: const Text('Slide Viewer')),
-              body: const Center(child: Text('Session not found')),
+            return const Scaffold(
+              body: VibrantBackground(
+                seed: 8,
+                child: Center(child: Text('Session not found')),
+              ),
             );
           }
 
           final session = snapshot.data!;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
 
-          // If session ended, show ended screen
-          if (session.status == 'ended') {
+          if (session.showLeaderboard) {
             return Scaffold(
-              appBar: AppBar(title: const Text('Session Ended')),
-              body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      size: 80,
-                      color: Colors.green.shade300,
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Session Ended',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 32),
-                    ElevatedButton(
-                      onPressed: () => Navigator.pushReplacementNamed(
-                        context,
-                        '/join-session',
-                      ),
-                      child: const Text('Join Another Session'),
-                    ),
-                  ],
+              body: VibrantBackground(
+                seed: 8,
+                child: SafeArea(
+                  child: StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: firestoreService.streamLeaderboard(widget.sessionId),
+                    builder: (context, lbSnapshot) {
+                      if (lbSnapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      return LeaderboardContent(
+                        session: session,
+                        leaderboard: lbSnapshot.data ?? [],
+                        currentUserUid: firestoreService.currentUserId,
+                        isDark: isDark,
+                      );
+                    },
+                  ),
                 ),
               ),
             );
           }
 
-          final currentSlide =
-              session.currentSlideIndex < session.slides.length
-                  ? session.slides[session.currentSlideIndex]
-                  : null;
+          if (session.status == 'ended') {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              Get.offNamed('/leaderboard', arguments: {
+                'sessionId': widget.sessionId,
+                'userName': widget.userName,
+              });
+            });
+            return const Scaffold(
+              body: VibrantBackground(
+                seed: 8,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            );
+          }
+
+          final currentSlide = session.currentSlideIndex < session.slides.length
+              ? session.slides[session.currentSlideIndex]
+              : null;
 
           if (currentSlide == null) {
-            return Scaffold(
-              appBar: AppBar(title: const Text('Slide Viewer')),
-              body: const Center(child: Text('No slides available')),
+            return const Scaffold(
+              body: VibrantBackground(
+                seed: 8,
+                child: Center(child: Text('Waiting for slides...')),
+              ),
             );
           }
 
           return Scaffold(
             appBar: AppBar(
               title: Text(
-                'Slide ${session.currentSlideIndex + 1}/${session.slides.length}',
+                'Slide ${session.currentSlideIndex + 1} of ${session.slides.length}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, color: Colors.white),
               ),
+              backgroundColor: const Color(0xFF003D7A),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              automaticallyImplyLeading: false,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.exit_to_app),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ],
             ),
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const SizedBox(height: 16),
-                  _buildQuestionWidget(
+            body: VibrantBackground(
+              seed: 8,
+              child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 900;
+                final mainCard = Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.grey.shade800
+                        : Colors.white.withOpacity(0.94),
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 20,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(24),
+                  child: _buildQuestionWidget(
                     currentSlide.type,
                     currentSlide,
                     session,
                     firestoreService,
                   ),
-                  const SizedBox(height: 32),
-                ],
-              ),
+                );
+
+                final sidePanel = Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.grey.shade900 : Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 18,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        session.title,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? Colors.white : const Color(0xFF003D7A),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildMetaRow(
+                        'Your name',
+                        widget.userName,
+                        Icons.person_outline,
+                        isDark,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildMetaRow(
+                        'Question type',
+                        currentSlide.type.toUpperCase(),
+                        Icons.stacked_bar_chart_outlined,
+                        isDark,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildMetaRow(
+                        'Slide progress',
+                        '${session.currentSlideIndex + 1} / ${session.slides.length}',
+                        Icons.slideshow_outlined,
+                        isDark,
+                      ),
+                      const SizedBox(height: 24),
+                      LinearProgressIndicator(
+                        value: session.slides.isEmpty
+                            ? 0
+                            : (session.currentSlideIndex + 1) / session.slides.length,
+                        minHeight: 10,
+                        borderRadius: BorderRadius.circular(10),
+                        backgroundColor: isDark
+                            ? Colors.white.withOpacity(0.08)
+                            : Colors.blue.shade50,
+                        valueColor: const AlwaysStoppedAnimation(Color(0xFF0072FF)),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Stay on this screen while the presenter moves through the deck.',
+                        style: TextStyle(
+                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1260),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: isWide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 7, child: mainCard),
+                                const SizedBox(width: 24),
+                                Expanded(flex: 4, child: sidePanel),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                sidePanel,
+                                const SizedBox(height: 20),
+                                mainCard,
+                                const SizedBox(height: 24),
+                                Text(
+                                  'Wait for the presenter to switch slides',
+                                  style: TextStyle(
+                                    color: Colors.grey.shade500,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        );
+      },
+    ),
+  );
+}
+
+  Future<void> _showLeaveDialog() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Leave Presentation?',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text(
+            'Are you sure you want to disconnect? Your current responses will be saved.'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CANCEL',
+                style:
+                    TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('LEAVE',
+                style:
+                    TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
+
+    if (confirmed == true && mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   Widget _buildQuestionWidget(
@@ -163,15 +323,15 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
           userName: widget.userName,
           userId: userId,
         );
-      case 'wordcloud':
-        return WordcloudQuestion(
+      case 'open':
+        return OpenQuestion(
           sessionId: widget.sessionId,
           slide: slideMap,
           userName: widget.userName,
           userId: userId,
         );
-      case 'open':
-        return OpenQuestion(
+      case 'wordcloud':
+        return WordCloudQuestion(
           sessionId: widget.sessionId,
           slide: slideMap,
           userName: widget.userName,
@@ -182,8 +342,48 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
     }
   }
 
-  String? currentUserId() {
-    final firestoreService = context.read<FirestoreService>();
-    return firestoreService.currentUserId;
+  Widget _buildMetaRow(
+    String label,
+    String value,
+    IconData icon,
+    bool isDark,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: const Color(0xFF0072FF)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : const Color(0xFF1F2937),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
+
 }

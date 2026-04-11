@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:get/get.dart';
+import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../widgets/vibrant_elements.dart';
 
 class JoinSessionScreen extends StatefulWidget {
   const JoinSessionScreen({super.key});
@@ -26,39 +28,53 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
     final name = _nameController.text.trim();
 
     if (code.length != 6 || name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a 6-digit code and your name'),
-        ),
-      );
+      Get.snackbar('Validation', 'Please enter a 6-digit code and your name',
+          snackPosition: SnackPosition.BOTTOM);
       return;
     }
 
     setState(() => _isLoading = true);
 
     try {
-      final firestoreService = context.read<FirestoreService>();
+      final firestoreService = Get.find<FirestoreService>();
+      final authService = Get.find<AuthService>();
       final session = await firestoreService.getSessionByCode(code);
 
       if (session != null && mounted) {
-        Navigator.pushReplacementNamed(
-          context,
-          '/waiting-room',
-          arguments: {
-            'sessionId': session.id,
-            'userName': name,
-          },
+        // Ensure user is signed in (anonymously) before joining
+        if (authService.currentUser == null) {
+          await authService.signInAnonymous();
+        }
+
+        final userId = authService.currentUser?.uid;
+        if (userId == null) {
+          throw Exception('Could not authenticate user');
+        }
+
+        await firestoreService.joinSession(
+          session.id,
+          name,
+          userId,
         );
+        if (mounted) {
+          Get.offNamed(
+            '/waiting-room',
+            arguments: {
+              'sessionId': session.id,
+              'userName': name,
+            },
+          );
+        }
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Session not found')),
-        );
+        Get.snackbar('Error', 'Session not found',
+            snackPosition: SnackPosition.BOTTOM);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error joining session: $e')),
-        );
+        print(e);
+        Get.snackbar('Error', 'Error joining session: $e',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: Colors.red.withOpacity(0.1));
       }
     } finally {
       if (mounted) {
@@ -69,70 +85,198 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isWide = MediaQuery.of(context).size.width >= 900;
     return Scaffold(
-      appBar: AppBar(title: const Text('Join Session')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(height: 40),
-            Card(
-              child: Padding(
+      appBar: AppBar(
+        title: const Text('Join Presentation',
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        backgroundColor: const Color(0xFF003D7A),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios),
+          onPressed: () => Get.back(),
+        ),
+      ),
+      body: VibrantBackground(
+        seed: 6,
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.people,
-                      size: 64,
-                      color: Colors.blue.shade300,
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Join a Session',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 32),
-                    TextField(
-                      controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Your Name',
-                        hintText: 'Enter your name',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.person),
+                child: isWide
+                    ? Row(
+                        children: [
+                          Expanded(child: _buildIntroPanel(isDark)),
+                          const SizedBox(width: 24),
+                          Expanded(child: _buildFormCard(isDark)),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          _buildIntroPanel(isDark),
+                          const SizedBox(height: 20),
+                          _buildFormCard(isDark),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _codeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Session Code',
-                        hintText: '123456',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.lock),
-                      ),
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                    ),
-                    const SizedBox(height: 24),
-                    _isLoading
-                        ? const CircularProgressIndicator()
-                        : SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _joinSession,
-                              style: ElevatedButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
-                              ),
-                              child: const Text('Join'),
-                            ),
-                          ),
-                  ],
-                ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntroPanel(bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey.shade900 : Colors.white,
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            offset: const Offset(0, 10),
+            blurRadius: 20,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.green.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.how_to_vote_outlined,
+              size: 40,
+              color: Colors.green,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Join instantly',
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              color: isDark ? Colors.white : const Color(0xFF003D7A),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Use the presenter code and your display name to take part in polls, quizzes, open questions, and word clouds.',
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.5,
+              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFormCard(bool isDark) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            offset: const Offset(0, 10),
+            blurRadius: 20,
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(32.0),
+        child: Column(
+          children: [
+            Text(
+              'Participant Login',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: isDark ? Colors.blue.shade200 : const Color(0xFF003D7A),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Enter the 6-digit code to join the session.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 32),
+            _buildInputField(
+              controller: _nameController,
+              hint: 'Your Screen Name',
+              icon: Icons.person_outline,
+              isDark: isDark,
+            ),
+            const SizedBox(height: 16),
+            _buildInputField(
+              controller: _codeController,
+              hint: '6-Digit Code',
+              icon: Icons.lock_open_outlined,
+              isNumber: true,
+              isDark: isDark,
+            ),
+            const SizedBox(height: 32),
+            _isLoading
+                ? const CircularProgressIndicator()
+                : GradientButton(
+                    onPressed: _joinSession,
+                    text: 'JOIN SESSION',
+                  ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInputField({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+    bool isNumber = false,
+    required bool isDark,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? Colors.grey.shade800 : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: const Color(0xFF0072FF).withOpacity(0.2), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            offset: const Offset(0, 4),
+            blurRadius: 8,
+          ),
+        ],
+      ),
+      child: TextField(
+        controller: controller,
+        keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+        maxLength: isNumber ? 6 : null,
+        style: const TextStyle(fontSize: 16),
+        decoration: InputDecoration(
+          hintText: hint,
+          prefixIcon: Icon(icon, color: const Color(0xFF0072FF)),
+          hintStyle: const TextStyle(color: Colors.grey),
+          border: InputBorder.none,
+          counterText: "",
+          contentPadding: const EdgeInsets.symmetric(vertical: 16),
         ),
       ),
     );
