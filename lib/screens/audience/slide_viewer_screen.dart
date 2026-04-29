@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/firestore_service.dart';
 import '../../models/session.dart';
@@ -138,11 +138,11 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
                   decoration: BoxDecoration(
                     color: isDark
                         ? Colors.grey.shade800
-                        : Colors.white.withOpacity(0.94),
+                        : Colors.white.withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
+                        color: Colors.black.withValues(alpha: 0.04),
                         blurRadius: 20,
                         offset: const Offset(0, 5),
                       ),
@@ -164,7 +164,7 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
+                        color: Colors.black.withValues(alpha: 0.04),
                         blurRadius: 18,
                         offset: const Offset(0, 10),
                       ),
@@ -210,7 +210,7 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
                         minHeight: 10,
                         borderRadius: BorderRadius.circular(10),
                         backgroundColor: isDark
-                            ? Colors.white.withOpacity(0.08)
+                            ? Colors.white.withValues(alpha: 0.08)
                             : Colors.blue.shade50,
                         valueColor: const AlwaysStoppedAnimation(Color(0xFF0072FF)),
                       ),
@@ -351,7 +351,7 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF5F8FC),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -387,3 +387,4 @@ class _SlideViewerScreenState extends State<SlideViewerScreen> {
   }
 
 }
+

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 class GradientButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -24,7 +24,7 @@ class GradientButton extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF8B5CF6).withOpacity(0.35),
+            color: const Color(0xFF8B5CF6).withValues(alpha: 0.35),
             offset: const Offset(0, 10),
             blurRadius: 20,
           ),
@@ -205,7 +205,7 @@ class VibrantBackground extends StatelessWidget {
                 left: shape.left,
                 right: shape.right,
                 size: shape.size,
-                color: shape.color.withOpacity(isDark ? 0.08 : 0.05),
+                color: shape.color.withValues(alpha: isDark ? 0.08 : 0.05),
                 rotate: shape.rotate,
               )),
           child,
@@ -223,3 +223,4 @@ class _ShapeData {
 
   _ShapeData({this.top, this.bottom, this.left, this.right, required this.size, required this.color, required this.rotate});
 }
+

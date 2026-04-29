@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 class FadePageRoute<T> extends MaterialPageRoute<T> {
-  FadePageRoute({required WidgetBuilder builder, RouteSettings? settings})
-      : super(builder: builder, settings: settings);
+  FadePageRoute({required super.builder, super.settings});
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation,
@@ -12,8 +11,7 @@ class FadePageRoute<T> extends MaterialPageRoute<T> {
 }
 
 class SlidePageRoute<T> extends MaterialPageRoute<T> {
-  SlidePageRoute({required WidgetBuilder builder, RouteSettings? settings})
-      : super(builder: builder, settings: settings);
+  SlidePageRoute({required super.builder, super.settings});
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation,
@@ -22,7 +20,7 @@ class SlidePageRoute<T> extends MaterialPageRoute<T> {
     const end = Offset.zero;
     const curve = Curves.easeInOutCubic;
 
-    var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+    final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
 
     return SlideTransition(
       position: animation.drive(tween),
@@ -32,14 +30,13 @@ class SlidePageRoute<T> extends MaterialPageRoute<T> {
 }
 
 class ScalePageRoute<T> extends MaterialPageRoute<T> {
-  ScalePageRoute({required WidgetBuilder builder, RouteSettings? settings})
-      : super(builder: builder, settings: settings);
+  ScalePageRoute({required super.builder, super.settings});
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation,
       Animation<double> secondaryAnimation, Widget child) {
     const curve = Curves.easeOutCubic;
-    var tween = Tween(begin: 0.0, end: 1.0).chain(CurveTween(curve: curve));
+    final tween = Tween(begin: 0.0, end: 1.0).chain(CurveTween(curve: curve));
 
     return ScaleTransition(
       scale: animation.drive(tween),

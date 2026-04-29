@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
@@ -34,19 +34,19 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
       final authService = Get.find<AuthService>();
       final firestoreService = Get.find<FirestoreService>();
 
-      String? sessionId = await firestoreService.createSession(
+      final String? sessionId = await firestoreService.createSession(
         authService.currentUser!.uid,
         _titleController.text.trim(),
       );
 
       if (sessionId != null) {
-        Get.offNamed('/edit-slides', arguments: sessionId);
+        await Get.offNamed('/edit-slides', arguments: sessionId);
       }
     } catch (e) {
       if (mounted) {
         Get.snackbar('Error', 'Error creating session: $e',
             snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.withOpacity(0.1));
+            backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     } finally {
       if (mounted) {
@@ -110,7 +110,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             offset: const Offset(0, 10),
             blurRadius: 20,
           ),
@@ -122,7 +122,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF0072FF).withOpacity(0.1),
+              color: const Color(0xFF0072FF).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -157,11 +157,11 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   Widget _buildFormCard(bool isDark) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.9),
+        color: isDark ? Colors.grey.shade800 : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             offset: const Offset(0, 10),
             blurRadius: 20,
           ),
@@ -219,10 +219,10 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
         color: isDark ? Colors.grey.shade800 : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: const Color(0xFF0072FF).withOpacity(0.2), width: 1.5),
+            color: const Color(0xFF0072FF).withValues(alpha: 0.2), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             offset: const Offset(0, 4),
             blurRadius: 8,
           ),
@@ -242,3 +242,4 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
     );
   }
 }
+

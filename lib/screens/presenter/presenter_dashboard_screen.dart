@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mymenti/models/res.dart';
 import '../../models/session.dart';
@@ -150,7 +150,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -210,7 +210,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -222,7 +222,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
                             'Copied',
                             'Session code copied to clipboard',
                             snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: Colors.white.withOpacity(0.9),
+                            backgroundColor: Colors.white.withValues(alpha: 0.9),
                             colorText: Colors.blue.shade900,
                             margin: const EdgeInsets.all(12),
                           );
@@ -270,7 +270,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             minHeight: 10,
             borderRadius: BorderRadius.circular(12),
             backgroundColor:
-                isDark ? Colors.white.withOpacity(0.08) : Colors.blue.shade50,
+                isDark ? Colors.white.withValues(alpha: 0.08) : Colors.blue.shade50,
             valueColor: const AlwaysStoppedAnimation(Color(0xFF0072FF)),
           ),
           const SizedBox(height: 10),
@@ -297,7 +297,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF5F8FC),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -369,7 +369,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -412,7 +412,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF5F8FC),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
@@ -443,7 +443,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 16,
                 offset: const Offset(0, 8),
               ),
@@ -474,7 +474,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withOpacity(0.04)
+                        ? Colors.white.withValues(alpha: 0.04)
                         : const Color(0xFFF5F8FC),
                     borderRadius: BorderRadius.circular(18),
                   ),
@@ -527,7 +527,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF5F8FC),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -536,7 +536,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: badgeColor.withOpacity(0.15),
+              color: badgeColor.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -633,7 +633,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+            color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF5F8FC),
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -701,7 +701,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             decoration: BoxDecoration(
               color: Color.lerp(
                 const Color(0xFFFFEDD5),
-                const Color(0xFFFF8A00).withOpacity(0.22),
+                const Color(0xFFFF8A00).withValues(alpha: 0.22),
                 emphasis,
               ),
               borderRadius: BorderRadius.circular(999),
@@ -725,7 +725,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.04) : const Color(0xFFF5F8FC),
+          color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF5F8FC),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
@@ -760,7 +760,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -779,7 +779,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
                         'Error',
                         'Error starting session: $e',
                         snackPosition: SnackPosition.BOTTOM,
-                        backgroundColor: Colors.red.withOpacity(0.1),
+                        backgroundColor: Colors.red.withValues(alpha: 0.1),
                       );
                     }
                   }
@@ -821,8 +821,8 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
     return Container(
       decoration: BoxDecoration(
         color: session.showLeaderboard 
-            ? const Color(0xFFFACC15).withOpacity(0.2)
-            : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100),
+            ? const Color(0xFFFACC15).withValues(alpha: 0.2)
+            : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade100),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: session.showLeaderboard ? const Color(0xFFFACC15) : Colors.transparent,
@@ -871,14 +871,14 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 child: QrImageView(
-                  data: code,
+                  data: 'https://mymenti.app/join/$code',
                   version: QrVersions.auto,
                   size: 240.0,
                   foregroundColor: Colors.blue.shade900,
@@ -940,7 +940,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
@@ -972,7 +972,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isCorrect
-              ? Colors.green.withOpacity(0.35)
+              ? Colors.green.withValues(alpha: 0.35)
               : (isDark ? Colors.grey.shade700 : Colors.grey.shade200),
           width: 1.5,
         ),
@@ -985,10 +985,10 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
               widthFactor: percentage,
               child: Container(
                 color: isCorrect
-                    ? Colors.green.withOpacity(0.15)
+                    ? Colors.green.withValues(alpha: 0.15)
                     : (isDark
-                        ? Colors.blue.withOpacity(0.3)
-                        : Colors.blue.withOpacity(0.15)),
+                        ? Colors.blue.withValues(alpha: 0.3)
+                        : Colors.blue.withValues(alpha: 0.15)),
               ),
             ),
           ),
@@ -1000,7 +1000,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0072FF).withOpacity(0.1),
+                    color: const Color(0xFF0072FF).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
@@ -1113,7 +1113,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             'Error',
             'Error ending session: $e',
             snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.withOpacity(0.1),
+            backgroundColor: Colors.red.withValues(alpha: 0.1),
           );
         }
       }
@@ -1137,7 +1137,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -1149,7 +1149,7 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.blue.withOpacity(0.1) : Colors.blue.shade50,
+                  color: isDark ? Colors.blue.withValues(alpha: 0.1) : Colors.blue.shade50,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -1212,12 +1212,12 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
           color: isDark ? Colors.grey.shade800 : Colors.white,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(
-            color: const Color(0xFF0072FF).withOpacity(0.3),
+            color: const Color(0xFF0072FF).withValues(alpha: 0.3),
             width: 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0072FF).withOpacity(0.1),
+              color: const Color(0xFF0072FF).withValues(alpha: 0.1),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -1242,3 +1242,4 @@ class _PresenterDashboardScreenState extends State<PresenterDashboardScreen> {
     );
   }
 }
+

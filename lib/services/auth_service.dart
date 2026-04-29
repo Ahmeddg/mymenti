@@ -15,13 +15,13 @@ class AuthService {
   // Sign up presenter
   Future<User?> signUpPresenter(String email, String password) async {
     try {
-      UserCredential result = await _auth.createUserWithEmailAndPassword(
+      final UserCredential result = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
       return result.user;
     } catch (e) {
-      print('Sign up error: $e');
+      // debugPrint('Sign up error: $e');
       rethrow;
     }
   }
@@ -29,13 +29,13 @@ class AuthService {
   // Sign in presenter
   Future<User?> signInPresenter(String email, String password) async {
     try {
-      UserCredential result = await _auth.signInWithEmailAndPassword(
+      final UserCredential result = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
       return result.user;
     } catch (e) {
-      print('Sign in error: $e');
+      // debugPrint('Sign in error: $e');
       rethrow;
     }
   }
@@ -43,10 +43,10 @@ class AuthService {
   // Sign in anonymous (audience)
   Future<User?> signInAnonymous() async {
     try {
-      UserCredential result = await _auth.signInAnonymously();
+      final UserCredential result = await _auth.signInAnonymously();
       return result.user;
     } catch (e) {
-      print('Anonymous sign in error: $e');
+      // debugPrint('Anonymous sign in error: $e');
       rethrow;
     }
   }

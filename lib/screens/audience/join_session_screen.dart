@@ -1,8 +1,10 @@
+﻿import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../widgets/vibrant_elements.dart';
+import '../../widgets/qr_scanner_overlay.dart';
 
 class JoinSessionScreen extends StatefulWidget {
   const JoinSessionScreen({super.key});
@@ -57,7 +59,7 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
           userId,
         );
         if (mounted) {
-          Get.offNamed(
+          await Get.offNamed(
             '/waiting-room',
             arguments: {
               'sessionId': session.id,
@@ -69,17 +71,30 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
         Get.snackbar('Error', 'Session not found',
             snackPosition: SnackPosition.BOTTOM);
       }
-    } catch (e) {
       if (mounted) {
-        print(e);
-        Get.snackbar('Error', 'Error joining session: $e',
+        Get.snackbar('Error', 'Error joining session',
             snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.withOpacity(0.1));
+            backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  Future<void> _showScanner() async {
+    final result = await Get.to<String>(() => const QRScannerOverlay());
+    if (result != null && mounted) {
+      _codeController.text = result;
+      Get.snackbar(
+        'Code Scanned',
+        'Session code $result detected!',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.white,
+        colorText: Colors.blue.shade900,
+        margin: const EdgeInsets.all(16),
+      );
     }
   }
 
@@ -138,7 +153,7 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             offset: const Offset(0, 10),
             blurRadius: 20,
           ),
@@ -150,7 +165,7 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
+              color: Colors.green.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -185,11 +200,11 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
   Widget _buildFormCard(bool isDark) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.9),
+        color: isDark ? Colors.grey.shade800 : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             offset: const Offset(0, 10),
             blurRadius: 20,
           ),
@@ -211,9 +226,9 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
             Text(
               'Enter the 6-digit code to join the session.',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 16,
-                color: Colors.grey.shade600,
+                color: Colors.grey,
               ),
             ),
             const SizedBox(height: 32),
@@ -234,9 +249,31 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
             const SizedBox(height: 32),
             _isLoading
                 ? const CircularProgressIndicator()
-                : GradientButton(
-                    onPressed: _joinSession,
-                    text: 'JOIN SESSION',
+                : Column(
+                    children: [
+                      GradientButton(
+                        onPressed: _joinSession,
+                        text: 'JOIN SESSION',
+                      ),
+                      if (!kIsWeb) ...[
+                        const SizedBox(height: 16),
+                        const Row(
+                          children: [
+                            Expanded(child: Divider()),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16),
+                              child: Text('OR', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                            ),
+                            Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        BorderedGradientButton(
+                          onPressed: _showScanner,
+                          text: 'SCAN TO JOIN',
+                        ),
+                      ],
+                    ],
                   ),
           ],
         ),
@@ -256,10 +293,10 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
         color: isDark ? Colors.grey.shade800 : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: const Color(0xFF0072FF).withOpacity(0.2), width: 1.5),
+            color: const Color(0xFF0072FF).withValues(alpha: 0.2), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             offset: const Offset(0, 4),
             blurRadius: 8,
           ),
@@ -275,10 +312,11 @@ class _JoinSessionScreenState extends State<JoinSessionScreen> {
           prefixIcon: Icon(icon, color: const Color(0xFF0072FF)),
           hintStyle: const TextStyle(color: Colors.grey),
           border: InputBorder.none,
-          counterText: "",
+          counterText: '',
           contentPadding: const EdgeInsets.symmetric(vertical: 16),
         ),
       ),
     );
   }
 }
+

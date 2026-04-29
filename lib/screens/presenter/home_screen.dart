@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/theme_controller.dart';
 import '../../models/session.dart';
@@ -277,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: isDark ? Colors.grey.shade900 : Colors.grey.shade50,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
+              border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade200),
             ),
             child: const Center(
               child: Text(
@@ -298,11 +298,11 @@ class _HomeScreenState extends State<HomeScreen> {
             return Container(
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.88),
+                color: isDark ? Colors.grey.shade800 : Colors.white.withValues(alpha: 0.88),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.03),
+                    color: Colors.black.withValues(alpha: 0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -408,7 +408,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _refreshList();
         Get.snackbar('Success', 'Session renamed successfully');
       } catch (e) {
-        Get.snackbar('Error', 'Failed to rename session: $e', backgroundColor: Colors.red.withOpacity(0.1));
+        Get.snackbar('Error', 'Failed to rename session: $e', backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     }
   }
@@ -439,7 +439,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _refreshList();
         Get.snackbar('Deleted', 'Session has been removed');
       } catch (e) {
-        Get.snackbar('Error', 'Failed to delete session: $e', backgroundColor: Colors.red.withOpacity(0.1));
+        Get.snackbar('Error', 'Failed to delete session: $e', backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     }
   }
@@ -480,17 +480,17 @@ class _HoverableActionCardState extends State<HoverableActionCard> {
         duration: const Duration(milliseconds: 200),
         child: Container(
           decoration: BoxDecoration(
-            color: widget.isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.96),
+            color: widget.isDark ? Colors.grey.shade800 : Colors.white.withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
               color: _isHovered 
-                  ? widget.color.withOpacity(0.5) 
-                  : (widget.isDark ? Colors.white.withOpacity(0.05) : Colors.transparent),
+                  ? widget.color.withValues(alpha: 0.5) 
+                  : (widget.isDark ? Colors.white.withValues(alpha: 0.05) : Colors.transparent),
               width: 2,
             ),
             boxShadow: [
               BoxShadow(
-                color: widget.color.withOpacity(_isHovered ? 0.15 : 0.05),
+                color: widget.color.withValues(alpha: _isHovered ? 0.15 : 0.05),
                 offset: const Offset(0, 15),
                 blurRadius: 30,
               ),
@@ -503,10 +503,10 @@ class _HoverableActionCardState extends State<HoverableActionCard> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: widget.color.withOpacity(0.1),
+                    color: widget.color.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(widget.icon, size: 54, color: widget.color.withOpacity(0.8)),
+                  child: Icon(widget.icon, size: 54, color: widget.color.withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -540,3 +540,4 @@ class _HoverableActionCardState extends State<HoverableActionCard> {
     );
   }
 }
+

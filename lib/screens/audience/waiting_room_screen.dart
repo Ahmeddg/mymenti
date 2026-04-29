@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/firestore_service.dart';
 import '../../models/session.dart';
@@ -77,11 +77,11 @@ class WaitingRoomScreen extends StatelessWidget {
                       children: [
                         Container(
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey.shade800 : Colors.white.withOpacity(0.9),
+                            color: isDark ? Colors.grey.shade800 : Colors.white.withValues(alpha: 0.9),
                             borderRadius: BorderRadius.circular(25),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 offset: const Offset(0, 10),
                                 blurRadius: 20,
                               ),
@@ -95,7 +95,7 @@ class WaitingRoomScreen extends StatelessWidget {
                                   padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF0072FF)
-                                        .withOpacity(0.1),
+                                        .withValues(alpha: 0.1),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
@@ -174,3 +174,4 @@ class WaitingRoomScreen extends StatelessWidget {
     );
   }
 }
+

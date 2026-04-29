@@ -16,7 +16,7 @@ class AppTheme {
         foregroundColor: Colors.blue.shade900,
         centerTitle: true,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -73,7 +73,7 @@ class AppTheme {
         foregroundColor: Colors.blue.shade200,
         centerTitle: true,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 2,
         color: Colors.grey.shade800,
         shape: RoundedRectangleBorder(

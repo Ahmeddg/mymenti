@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 import '../../services/firestore_service.dart';
@@ -187,7 +187,7 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
           'Error',
           'Error saving slide: $e',
           snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red.withOpacity(0.1),
+          backgroundColor: Colors.red.withValues(alpha: 0.1),
         );
       }
     } finally {
@@ -202,50 +202,56 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
     final isEditing = widget.slideIndex != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isWide = MediaQuery.of(context).size.width >= 1080;
+    final horizontalPadding = isWide ? 28.0 : 16.0;
+    final verticalPadding = isWide ? 28.0 : 20.0;
 
     return VibrantBackground(
       seed: 10,
       child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1600),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(28),
-          child: isWide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                        flex: 4,
-                        child: _buildBuilderIntro(isDark, isEditing)),
-                    const SizedBox(width: 32),
-                    Expanded(
-                        flex: 7,
-                        child: _buildEditorCard(isDark, isEditing)),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildBuilderIntro(isDark, isEditing),
-                    const SizedBox(height: 24),
-                    _buildEditorCard(isDark, isEditing),
-                  ],
-                ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1600),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: verticalPadding,
+            ),
+            child: isWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                          flex: 4,
+                          child: _buildBuilderIntro(isDark, isEditing, isWide)),
+                      const SizedBox(width: 32),
+                      Expanded(
+                          flex: 7,
+                          child: _buildEditorCard(isDark, isEditing, isWide)),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildBuilderIntro(isDark, isEditing, isWide),
+                      const SizedBox(height: 24),
+                      _buildEditorCard(isDark, isEditing, isWide),
+                    ],
+                  ),
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-  Widget _buildBuilderIntro(bool isDark, bool isEditing) {
+  Widget _buildBuilderIntro(bool isDark, bool isEditing, bool isWide) {
+    final padding = isWide ? 32.0 : 24.0;
     return Container(
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         color: isDark ? Colors.grey.shade900 : Colors.white,
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -254,94 +260,75 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0077D4).withOpacity(0.12),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
-              size: 32,
-              color: Color(0xFF0077D4),
-            ),
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(isWide ? 16 : 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0077D4).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(isWide ? 20 : 16),
+                ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: isWide ? 32 : 24,
+                  color: const Color(0xFF0077D4),
+                ),
+              ),
+              if (!isWide) ...[
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    isEditing ? 'Refine' : 'Add New',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? Colors.white : const Color(0xFF091E42),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-          const SizedBox(height: 24),
-          Text(
-            isEditing ? 'Refine this slide' : 'Add something new',
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w900,
-              height: 1.1,
-              color: isDark ? Colors.white : const Color(0xFF091E42),
+          if (isWide) ...[
+            const SizedBox(height: 24),
+            Text(
+              isEditing ? 'Refine this slide' : 'Add something new',
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+                color: isDark ? Colors.white : const Color(0xFF091E42),
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 16),
           Text(
             'Keep your audience engaged with live interactions.',
             style: TextStyle(
-              fontSize: 16,
+              fontSize: isWide ? 16 : 14,
               height: 1.5,
               color: isDark ? Colors.grey.shade400 : const Color(0xFF44546F),
             ),
           ),
-          const SizedBox(height: 32),
-          _buildTypeOverview(isDark),
         ],
       ),
     );
   }
 
-  Widget _buildTypeOverview(bool isDark) {
-    return Column(
-      children: [
-        _buildMiniTypeInfo('Poll', 'Best for quick opinions', const Color(0xFF0072FF), Icons.poll_rounded, isDark),
-        _buildMiniTypeInfo('Quiz', 'Gamify with a leaderboard', const Color(0xFF10B981), Icons.quiz_rounded, isDark),
-        _buildMiniTypeInfo('Open', 'Collect detailed thoughts', const Color(0xFF8B5CF6), Icons.forum_rounded, isDark),
-        _buildMiniTypeInfo('Cloud', 'Visualize common words', const Color(0xFFF59E0B), Icons.cloud_rounded, isDark),
-      ],
-    );
-  }
 
-  Widget _buildMiniTypeInfo(String title, String subtitle, Color color, IconData icon, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF091E42))),
-                Text(subtitle, style: TextStyle(fontSize: 12, color: isDark ? Colors.grey : Colors.grey.shade600)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildEditorCard(bool isDark, bool isEditing) {
+  Widget _buildEditorCard(bool isDark, bool isEditing, bool isWide) {
     final availableAnswers = _availableQuizAnswers;
+    final padding = isWide ? 32.0 : 24.0;
 
     return Container(
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         color: isDark ? Colors.grey.shade900 : Colors.white,
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -353,6 +340,8 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
           const Text('Response Type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
           _buildTypeSelector(isDark),
+          const SizedBox(height: 16),
+          _buildSelectedTypeDescription(isDark),
           const SizedBox(height: 32),
           _buildInputField('Question', 'Type your message or question here...', _questionController, isDark, maxLines: 3),
           if (_usesOptions(_selectedType)) ...[
@@ -370,6 +359,73 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
                   onPressed: _saveSlide,
                   text: isEditing ? 'UPDATE SLIDE' : 'ADD TO PRESENTATION',
                 ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedTypeDescription(bool isDark) {
+    String title = '';
+    String subtitle = '';
+    Color color = Colors.grey;
+    IconData icon = Icons.help_outline;
+
+    switch (_selectedType) {
+      case 'poll':
+        title = 'Poll';
+        subtitle = 'Best for quick opinions and real-time voting.';
+        color = const Color(0xFF0072FF);
+        icon = Icons.poll_rounded;
+        break;
+      case 'quiz':
+        title = 'Quiz';
+        subtitle = 'Gamify your session with a competitive leaderboard.';
+        color = const Color(0xFF10B981);
+        icon = Icons.quiz_rounded;
+        break;
+      case 'open':
+        title = 'Open';
+        subtitle = 'Collect detailed thoughts and free-text responses.';
+        color = const Color(0xFF8B5CF6);
+        icon = Icons.forum_rounded;
+        break;
+      case 'wordcloud':
+        title = 'Cloud';
+        subtitle = 'Beautifully visualize common words from responses.';
+        color = const Color(0xFFF59E0B);
+        icon = Icons.cloud_rounded;
+        break;
+    }
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.1)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF091E42))),
+                Text(subtitle, style: TextStyle(fontSize: 13, color: isDark ? Colors.grey : Colors.grey.shade600, height: 1.3)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -403,7 +459,7 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? color : (isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF4F5F7)),
+          color: isSelected ? color : (isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF4F5F7)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? color : Colors.transparent,
@@ -441,7 +497,7 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
           decoration: InputDecoration(
             hintText: hint,
             filled: true,
-            fillColor: isDark ? Colors.black.withOpacity(0.2) : const Color(0xFFF4F5F7),
+            fillColor: isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0xFFF4F5F7),
             contentPadding: const EdgeInsets.all(20),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
           ),
@@ -488,7 +544,7 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
                       ),
                       hintText: 'Option ${index + 1}',
                       filled: true,
-                      fillColor: isDark ? Colors.black.withOpacity(0.2) : const Color(0xFFF4F5F7),
+                      fillColor: isDark ? Colors.black.withValues(alpha: 0.2) : const Color(0xFFF4F5F7),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     ),
@@ -524,8 +580,8 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
               selected: isSelected,
               label: Text(answer),
               onSelected: (_) => setState(() => _correctAnswer = answer),
-              backgroundColor: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF4F5F7),
-              selectedColor: const Color(0xFF10B981).withOpacity(0.15),
+              backgroundColor: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF4F5F7),
+              selectedColor: const Color(0xFF10B981).withValues(alpha: 0.15),
               selectedShadowColor: Colors.transparent,
               checkmarkColor: const Color(0xFF10B981),
               side: BorderSide(color: isSelected ? const Color(0xFF10B981) : Colors.transparent, width: 2),
@@ -542,3 +598,4 @@ class _AddQuestionFormState extends State<AddQuestionForm> {
     );
   }
 }
+

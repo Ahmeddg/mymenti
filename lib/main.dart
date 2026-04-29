@@ -23,9 +23,9 @@ import 'screens/shared/leaderboard_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await dotenv.load(fileName: ".env");
+    await dotenv.load(fileName: '.env');
   } catch (e) {
-    debugPrint("Warning: .env file not found. Ensure it exists if needed.");
+    debugPrint('Warning: .env file not found. Ensure it exists if needed.');
   }
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,

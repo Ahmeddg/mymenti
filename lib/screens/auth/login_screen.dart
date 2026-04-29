@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/vibrant_elements.dart';
@@ -13,20 +13,64 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   bool _isLoading = false;
   bool _isLoginMode = true;
+  bool _isPasswordVisible = false;
+  bool _isConfirmPasswordVisible = false;
+
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmPasswordError;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
+  bool _isValidEmail(String email) {
+    final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+    return emailRegex.hasMatch(email);
+  }
+
+  void _validateForm() {
+    setState(() {
+      _emailError = null;
+      _passwordError = null;
+      _confirmPasswordError = null;
+
+      if (_emailController.text.isEmpty) {
+        _emailError = 'Email is required';
+      } else if (!_isValidEmail(_emailController.text.trim())) {
+        _emailError = 'Please enter a valid email';
+      }
+
+      if (_passwordController.text.isEmpty) {
+        _passwordError = 'Password is required';
+      } else if (_passwordController.text.length < 6) {
+        _passwordError = 'Password must be at least 6 characters';
+      }
+
+      if (!_isLoginMode) {
+        if (_confirmPasswordController.text.isEmpty) {
+          _confirmPasswordError = 'Please confirm your password';
+        } else if (_passwordController.text !=
+            _confirmPasswordController.text) {
+          _confirmPasswordError = 'Passwords do not match';
+        }
+      }
+    });
+  }
+
   Future<void> _handleAuth() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
-      Get.snackbar('Validation', 'Please fill in all fields',
-          snackPosition: SnackPosition.BOTTOM);
+    _validateForm();
+
+    if (_emailError != null ||
+        _passwordError != null ||
+        _confirmPasswordError != null) {
       return;
     }
 
@@ -49,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         Get.snackbar('Error', 'Error: $e',
             snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.withOpacity(0.1));
+            backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     } finally {
       if (mounted) {
@@ -59,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleAnonymous() async {
-    Get.toNamed('/join-session');
+    await Get.toNamed('/join-session');
   }
 
   @override
@@ -192,16 +236,16 @@ class _LoginScreenState extends State<LoginScreen> {
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.grey.shade900.withOpacity(0.8)
-            : Colors.white.withOpacity(0.9),
+            ? Colors.grey.shade900.withValues(alpha: 0.8)
+            : Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
           width: 2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             offset: const Offset(0, 15),
             blurRadius: 35,
           ),
@@ -215,15 +259,37 @@ class _LoginScreenState extends State<LoginScreen> {
             hint: 'Email Address',
             icon: Icons.email_outlined,
             isDark: isDark,
+            error: _emailError,
           ),
           const SizedBox(height: 20),
           _buildInputField(
             controller: _passwordController,
             hint: 'Password',
             icon: Icons.lock_outline,
-            obscureText: true,
+            obscureText: !_isPasswordVisible,
             isDark: isDark,
+            isPasswordField: true,
+            error: _passwordError,
+            onToggleVisibility: () {
+              setState(() => _isPasswordVisible = !_isPasswordVisible);
+            },
           ),
+          if (!_isLoginMode) ...[
+            const SizedBox(height: 20),
+            _buildInputField(
+              controller: _confirmPasswordController,
+              hint: 'Confirm Password',
+              icon: Icons.lock_outline,
+              obscureText: !_isConfirmPasswordVisible,
+              isDark: isDark,
+              isPasswordField: true,
+              error: _confirmPasswordError,
+              onToggleVisibility: () {
+                setState(() =>
+                    _isConfirmPasswordVisible = !_isConfirmPasswordVisible);
+              },
+            ),
+          ],
           const SizedBox(height: 40),
           if (_isLoading)
             const CircularProgressIndicator()
@@ -234,11 +300,18 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 16),
             TextButton(
-              onPressed: () => setState(() => _isLoginMode = !_isLoginMode),
+              onPressed: () {
+                _emailController.clear();
+                _passwordController.clear();
+                _confirmPasswordController.clear();
+                _isPasswordVisible = false;
+                _isConfirmPasswordVisible = false;
+                setState(() => _isLoginMode = !_isLoginMode);
+              },
               child: Text(
                 _isLoginMode
                     ? "Don't have an account? Sign Up"
-                    : "Already have an account? Login",
+                    : 'Already have an account? Login',
                 style: const TextStyle(
                     color: Color(0xFF0072FF), fontWeight: FontWeight.bold),
               ),
@@ -246,7 +319,8 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 24),
             Row(
               children: [
-                Expanded(child: Divider(color: Colors.grey.withOpacity(0.3))),
+                Expanded(
+                    child: Divider(color: Colors.grey.withValues(alpha: 0.3))),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Text('OR',
@@ -255,7 +329,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.bold,
                           fontSize: 12)),
                 ),
-                Expanded(child: Divider(color: Colors.grey.withOpacity(0.3))),
+                Expanded(
+                    child: Divider(color: Colors.grey.withValues(alpha: 0.3))),
               ],
             ),
             const SizedBox(height: 24),
@@ -275,30 +350,69 @@ class _LoginScreenState extends State<LoginScreen> {
     required IconData icon,
     bool obscureText = false,
     required bool isDark,
+    bool isPasswordField = false,
+    String? error,
+    VoidCallback? onToggleVisibility,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.grey.shade800.withOpacity(0.5)
-            : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.1) : Colors.transparent,
+    final hasError = error != null && error.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.grey.shade800.withValues(alpha: 0.5)
+                : Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: hasError
+                  ? Colors.red.withValues(alpha: 0.6)
+                  : isDark
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.transparent,
+              width: hasError ? 1.5 : 1,
+            ),
+          ),
+          child: TextField(
+            controller: controller,
+            obscureText: obscureText,
+            style: const TextStyle(fontSize: 16),
+            decoration: InputDecoration(
+              hintText: hint,
+              prefixIcon: Icon(icon, color: const Color(0xFF0072FF), size: 22),
+              suffixIcon: isPasswordField
+                  ? IconButton(
+                      icon: Icon(
+                        obscureText ? Icons.visibility_off : Icons.visibility,
+                        color: const Color(0xFF0072FF),
+                        size: 22,
+                      ),
+                      onPressed: onToggleVisibility,
+                    )
+                  : null,
+              hintStyle: TextStyle(
+                  color: isDark ? Colors.grey.shade500 : Colors.grey.shade400),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 18),
+            ),
+          ),
         ),
-      ),
-      child: TextField(
-        controller: controller,
-        obscureText: obscureText,
-        style: const TextStyle(fontSize: 16),
-        decoration: InputDecoration(
-          hintText: hint,
-          prefixIcon: Icon(icon, color: const Color(0xFF0072FF), size: 22),
-          hintStyle: TextStyle(
-              color: isDark ? Colors.grey.shade500 : Colors.grey.shade400),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 18),
-        ),
-      ),
+        if (hasError) ...[
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Text(
+              error,
+              style: const TextStyle(
+                color: Colors.red,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

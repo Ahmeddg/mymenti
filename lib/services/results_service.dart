@@ -3,10 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class ResultsService {
   /// Aggregate poll results into a map of option -> count
   Map<String, int> aggregatePollResults(List<QueryDocumentSnapshot> responses) {
-    Map<String, int> results = {};
+    final Map<String, int> results = {};
 
-    for (var response in responses) {
-      String answer = response['answer'];
+    for (final response in responses) {
+      final String answer = response['answer'];
       results[answer] = (results[answer] ?? 0) + 1;
     }
 
@@ -45,7 +45,7 @@ class ResultsService {
 
   /// Calculate percentage for a specific answer
   double getPercentage(String answer, Map<String, int> results) {
-    int total = results.values.fold(0, (sum, count) => sum + count);
+    final int total = results.values.fold(0, (prev, val) => prev + val);
     if (total == 0) return 0;
     return ((results[answer] ?? 0) / total * 100);
   }

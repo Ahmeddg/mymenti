@@ -1,4 +1,4 @@
-import 'dart:ui';
+﻿import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/firestore_service.dart';
@@ -42,7 +42,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
       if (mounted) {
         Get.snackbar('Error', 'Error loading session: $e',
             snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.withOpacity(0.1));
+            backgroundColor: Colors.red.withValues(alpha: 0.1));
         setState(() => _isLoading = false);
       }
     }
@@ -56,7 +56,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
     if (newIndex > oldIndex) {
       newIndex -= 1;
     }
-    
+
     final List<Slide> slides = List.from(session!.slides);
     final slide = slides.removeAt(oldIndex);
     slides.insert(newIndex, slide);
@@ -90,7 +90,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
       if (mounted) {
         Get.snackbar('Error', 'Error starting session: $e',
             snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.withOpacity(0.1));
+            backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     }
   }
@@ -98,7 +98,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     if (_isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -138,11 +138,13 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
                       child: session!.slides.isEmpty
                           ? _buildEmptyState()
                           : ReorderableListView.builder(
-                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 140),
+                              padding:
+                                  const EdgeInsets.fromLTRB(20, 0, 20, 140),
                               itemCount: session!.slides.length,
                               onReorder: _onReorder,
                               itemBuilder: (context, index) {
-                                return _buildSlideTile(index, session!.slides[index], isDark);
+                                return _buildSlideTile(
+                                    index, session!.slides[index], isDark);
                               },
                             ),
                     ),
@@ -180,7 +182,8 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF0072FF), size: 28),
+                      icon: const Icon(Icons.edit_note_rounded,
+                          color: Color(0xFF0072FF), size: 28),
                       onPressed: _showRenameSessionDialog,
                       visualDensity: VisualDensity.compact,
                     ),
@@ -188,11 +191,13 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0072FF).withOpacity(0.12),
+                    color: const Color(0xFF0072FF).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF0072FF).withOpacity(0.2)),
+                    border: Border.all(
+                        color: const Color(0xFF0072FF).withValues(alpha: 0.2)),
                   ),
                   child: Text(
                     'SESSION CODE: ${session!.code}',
@@ -211,7 +216,8 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
             onPressed: _loadSession,
             icon: CircleAvatar(
               backgroundColor: isDark ? Colors.grey.shade900 : Colors.white,
-              child: const Icon(Icons.refresh_rounded, color: Color(0xFF0072FF)),
+              child:
+                  const Icon(Icons.refresh_rounded, color: Color(0xFF0072FF)),
             ),
           ),
         ],
@@ -228,7 +234,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -237,24 +243,6 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
       child: IntrinsicHeight(
         child: Row(
           children: [
-            // Reorder Handle
-            ReorderableDragStartListener(
-              index: index,
-              child: Container(
-                width: 50,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.03) : const Color(0xFFF1F5F9),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(24),
-                    bottomLeft: Radius.circular(24),
-                  ),
-                ),
-                child: const Center(
-                  child: Icon(Icons.drag_indicator_rounded, color: Colors.grey),
-                ),
-              ),
-            ),
-            
             // Content
             Expanded(
               child: Padding(
@@ -267,7 +255,8 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0072FF).withOpacity(0.1),
+                            color:
+                                const Color(0xFF0072FF).withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Text(
@@ -306,12 +295,15 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildActionButton(Icons.edit_rounded, Colors.blue, () => _editSlide(index)),
+                  _buildActionButton(
+                      Icons.edit_rounded, Colors.blue, () => _editSlide(index)),
                   const SizedBox(height: 8),
-                  _buildActionButton(Icons.delete_outline_rounded, Colors.redAccent, () => _deleteSlide(index)),
+                  _buildActionButton(Icons.delete_outline_rounded,
+                      Colors.redAccent, () => _deleteSlide(index)),
                 ],
               ),
             ),
+            const SizedBox(width: 30)
           ],
         ),
       ),
@@ -327,7 +319,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.08),
+            color: color.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: color, size: 20),
@@ -369,18 +361,18 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark 
-                    ? Colors.white.withOpacity(0.05) 
-                    : Colors.white.withOpacity(0.8),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.white.withValues(alpha: 0.8),
                 borderRadius: BorderRadius.circular(32),
                 border: Border.all(
-                  color: isDark 
-                    ? Colors.white.withOpacity(0.1) 
-                    : Colors.white.withOpacity(0.2),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.white.withValues(alpha: 0.2),
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 30,
                     offset: const Offset(0, 10),
                   ),
@@ -417,12 +409,14 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
         children: [
           Opacity(
             opacity: 0.5,
-            child: Icon(Icons.layers_outlined, size: 100, color: Colors.grey.shade400),
+            child: Icon(Icons.layers_outlined,
+                size: 100, color: Colors.grey.shade400),
           ),
           const SizedBox(height: 20),
           const Text(
             'Your presentation is empty',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.grey),
+            style: TextStyle(
+                fontSize: 20, fontWeight: FontWeight.bold, color: Colors.grey),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -462,7 +456,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -488,58 +482,26 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
     _showAddEditSlideSheet(index: index, slide: session!.slides[index]);
   }
 
-  void _showAddEditSlideSheet({int? index, Slide? slide}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.of(context).size.width,
-        minWidth: MediaQuery.of(context).size.width,
+  Future<void> _showAddEditSlideSheet({int? index, Slide? slide}) async {
+    await Get.to(
+      () => AddQuestionScreen(
+        sessionId: widget.sessionId,
+        slideIndex: index,
+        slide: slide,
       ),
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.9,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (_, controller) => Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).canvasColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Expanded(
-                child: AddQuestionForm(
-                  sessionId: widget.sessionId,
-                  slideIndex: index,
-                  slide: slide,
-                  onSave: () {
-                    Get.back();
-                    _loadSession();
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      transition: Transition.rightToLeftWithFade,
+      curve: Curves.easeInOutBack,
+      duration: const Duration(milliseconds: 500),
     );
+    _loadSession();
   }
 
   Future<void> _showRenameSessionDialog() async {
     final controller = TextEditingController(text: session!.title);
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Rename Session', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Rename Session',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         content: TextField(
           controller: controller,
           decoration: const InputDecoration(
@@ -552,11 +514,15 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('CANCEL', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+            child: const Text('CANCEL',
+                style:
+                    TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
           ),
           TextButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('SAVE', style: TextStyle(color: Color(0xFF0072FF), fontWeight: FontWeight.bold)),
+            child: const Text('SAVE',
+                style: TextStyle(
+                    color: Color(0xFF0072FF), fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -565,11 +531,13 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
     if (confirmed == true && controller.text.trim().isNotEmpty) {
       try {
         final firestoreService = Get.find<FirestoreService>();
-        await firestoreService.updateSessionTitle(session!.id, controller.text.trim());
+        await firestoreService.updateSessionTitle(
+            session!.id, controller.text.trim());
         await _loadSession();
         Get.snackbar('Success', 'Session renamed successfully');
       } catch (e) {
-        Get.snackbar('Error', 'Failed to rename: $e', backgroundColor: Colors.red.withOpacity(0.1));
+        Get.snackbar('Error', 'Failed to rename: $e',
+            backgroundColor: Colors.red.withValues(alpha: 0.1));
       }
     }
   }
@@ -608,7 +576,7 @@ class _EditSlidesScreenState extends State<EditSlidesScreen> {
         if (mounted) {
           Get.snackbar('Error', 'Error deleting slide: $e',
               snackPosition: SnackPosition.BOTTOM,
-              backgroundColor: Colors.red.withOpacity(0.1));
+              backgroundColor: Colors.red.withValues(alpha: 0.1));
         }
       }
     }
